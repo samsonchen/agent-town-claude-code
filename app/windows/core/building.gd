@@ -61,11 +61,25 @@ class ContextUsage:
 	var tokens: Variant = null
 	var window: Variant = null
 	var percent: Variant = null
+	## The token count where auto-compaction runs (since town-link 1.0.8), 0 when it is off. Often
+	## below `window`: on auto, a 1M model compacts near 400K.
+	var compact_at: Variant = null
 	var effort: Variant = null
 	var last_turn_tokens: Variant = null
 
-	## How full the window is, 0 to 1, when known.
+	## How near auto-compaction the conversation is, as a whole percent (past 100 when over), when
+	## both the tokens and the compaction point are known (macOS: ContextUsage.compactPercent).
+	func compact_percent() -> Variant:
+		if tokens == null or compact_at == null or int(compact_at) <= 0:
+			return null
+		var at := int(compact_at)
+		return (int(tokens) * 100 + at / 2) / at
+
+	## How full the bar is, 0 to 1, when known: toward auto-compaction when its point is known,
+	## else toward the window's end.
 	func fraction() -> Variant:
+		if tokens != null and compact_at != null and int(compact_at) > 0:
+			return minf(1.0, float(tokens) / float(compact_at))
 		if percent != null:
 			return clampf(float(percent) / 100.0, 0.0, 1.0)
 		if tokens != null and window != null and int(window) > 0:
@@ -365,6 +379,7 @@ func apply(e: TownEvent, received_ms: int = -1) -> Array[Dictionary]:
 			if e.number("tokens") != null: c.context.tokens = e.number("tokens")
 			if e.number("window") != null: c.context.window = e.number("window")
 			if e.number("percent") != null: c.context.percent = e.number("percent")
+			if e.number("compactAt") != null: c.context.compact_at = e.number("compactAt")
 			if e.string("effort") != null: c.context.effort = e.string("effort")
 			if e.number("lastTurnTokens") != null: c.context.last_turn_tokens = e.number("lastTurnTokens")
 			out.append({"kind": "context", "projectId": p, "sessionId": s})
@@ -485,6 +500,7 @@ func snapshot() -> Dictionary:
 			_put(ctx, "tokens", c.context.tokens)
 			_put(ctx, "window", c.context.window)
 			_put(ctx, "percent", c.context.percent)
+			_put(ctx, "compactAt", c.context.compact_at)
 			_put(ctx, "effort", c.context.effort)
 			_put(ctx, "lastTurnTokens", c.context.last_turn_tokens)
 			if not ctx.is_empty():

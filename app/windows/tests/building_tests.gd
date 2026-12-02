@@ -213,6 +213,23 @@ func test_context_keeps_the_last_turns_tokens() -> void:
 	check(_chief(b).context.last_turn_tokens == 137_500, "last turn tokens")
 
 
+func test_context_fills_toward_the_auto_compaction_point() -> void:
+	var b := Building.new()
+	b.apply(TestSupport.ev("context.update", 1, {"tokens": 183_500, "window": 1_000_000, "percent": 18}))
+	check(is_equal_approx(_chief(b).context.fraction(), 0.18), "toward the window")
+	# On auto, a 1M model compacts near 367K: the bar fills toward that, not the window.
+	b.apply(TestSupport.ev("context.update", 2, {"compactAt": 367_000}))
+	var c := _chief(b).context
+	check_eq(c.compact_percent(), 50, "compact percent")
+	check(is_equal_approx(c.fraction(), 0.5), "toward auto-compaction")
+	check_eq((b.snapshot()["blocks"] as Array)[0]["sessions"][0]["context"]["compactAt"], 367_000, "in the snapshot")
+	# Auto-compaction off (0): back to the window.
+	b.apply(TestSupport.ev("context.update", 3, {"compactAt": 0}))
+	c = _chief(b).context
+	check(c.compact_percent() == null, "no compact percent when off")
+	check(is_equal_approx(c.fraction(), 0.18), "back to the window")
+
+
 func test_batches_skip_bad_events() -> void:
 	var batch: Variant = TownEvent.decode_batch('{"protocol":1,"events":[{"type":"heartbeat","sessionId":"s","seq":1,"ts":5,"projectId":"p"},{"type":"heartbeat"}]}')
 	check(batch != null, "decodes")

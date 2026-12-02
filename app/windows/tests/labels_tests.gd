@@ -39,6 +39,13 @@ func test_context_line() -> void:
 	c.percent = 66
 	c.last_turn_tokens = 12_300
 	check_eq(en.context_line(c), "131k / 200K (66%) · last turn 12.3k", "everything")
+	c.tokens = 184_000
+	c.window = 1_000_000
+	c.compact_at = 367_000
+	check_eq(en.context_line(c), "184k / 367k auto-compact (50%) · last turn 12.3k", "toward auto-compaction")
+	check_eq(TownLabels.new("zh-Hant").context_line(c), "184k / 367k 自動壓縮 (50%) · 上一輪 12.3k", "toward auto-compaction, zh-Hant")
+	c.compact_at = 0
+	check_eq(en.context_line(c), "184k / 1M (66%) · last turn 12.3k", "auto-compaction off")
 
 
 func test_layout_matches_the_mac() -> void:

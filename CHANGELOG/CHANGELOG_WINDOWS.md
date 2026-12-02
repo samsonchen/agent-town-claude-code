@@ -2,6 +2,10 @@
 
 What changed in each release of the Windows app. Each version is tagged `windows-v<version>` in this repository, and `git log windows-v<previous>..windows-v<version>` lists its commits. The macOS app and the town-link plugin have their own changelogs and version numbers. Whether an app and a town-link work together depends only on the protocol version.
 
+## 1.0.18 (2026-12-02)
+
+- The context bar now fills toward the point where Claude Code compacts the conversation on its own, not toward the end of the context window: "184k / 367k auto-compact (50%)". On a 1M model Claude Code compacts near 400K, so the bar used to stop near 37%. It turns amber and red as compaction nears. When auto-compaction is off, or with an older town-link, the bar measures against the window as before. Update town-link to 1.0.8 too.
+
 ## 1.0.17 (2026-11-27)
 
 - Fixed: the town-link update notice no longer disappears when you close your Claude Code sessions to update. It now also checks the town-link Claude Code has installed, so the notice and the update commands stay until you have run them, even with no session open. Once town-link is updated, sessions started before the update are listed with "Restart them" instead.

@@ -74,19 +74,22 @@ func t(english: String, args: Array = []) -> String:
 
 
 static func format(s: String, args: Array) -> String:
-	var re := RegEx.create_from_string("%(?:(\\d+)\\$)?(@|lld|d)")
+	var re := RegEx.create_from_string("%%|%(?:(\\d+)\\$)?(@|lld|d)")
 	var out := ""
 	var at := 0
 	var next := 0
 	for m in re.search_all(s):
 		out += s.substr(at, m.get_start() - at)
+		at = m.get_end()
+		if m.get_string() == "%%":
+			out += "%"
+			continue
 		var i := next
 		if m.get_string(1) != "":
 			i = m.get_string(1).to_int() - 1
 		else:
 			next += 1
 		out += str(args[i]) if i < args.size() else m.get_string()
-		at = m.get_end()
 	return out + s.substr(at)
 
 
@@ -165,7 +168,10 @@ static func is_wide(u: int) -> bool:
 func context_line(c: Building.ContextUsage) -> String:
 	var line: String
 	var pct := " (%d%%)" % int(c.percent) if c.percent != null else ""
-	if c.tokens != null and c.window != null:
+	var cp: Variant = c.compact_percent()
+	if cp != null:
+		line = t("%@ / %@ auto-compact (%lld%%)", [_used(int(c.tokens)), _used(int(c.compact_at)), int(cp)])
+	elif c.tokens != null and c.window != null:
 		line = "%s / %s%s" % [_used(int(c.tokens)), _size(int(c.window)), pct]
 	elif c.window != null:
 		line = t("%@ context", [_size(int(c.window))])
