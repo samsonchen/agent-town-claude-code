@@ -2,7 +2,7 @@
 
 What changed in each release of the macOS app. Each version is tagged `v<version>` in this repository, and `git log v<previous>..v<version> -- app/macos` lists its commits. The Windows app and the town-link plugin have their own changelogs and version numbers. Whether an app and a town-link work together depends only on the protocol version.
 
-## Unreleased
+## 1.0.29 (2026-12-02)
 
 - The context bar fills toward the point where Claude Code compacts the conversation on its own, and says so: "184k / 367k auto-compact (50%)". It turns amber and red as compaction nears, instead of stopping near 37% of a 1M window and dropping. Needs town-link 1.0.8; with an older town-link, or with auto-compaction off, the bar fills toward the end of the window as before.
 
