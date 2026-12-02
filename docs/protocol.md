@@ -283,13 +283,14 @@ The main conversation's compaction began (`/compact`, or the automatic one). A s
 
 ### `context.update`
 
-The main conversation's context window: sent at session start (the window), when its fill moves by a whole percent, when the effort of the main loop's model requests changes, and when a main-loop turn ends. Every field is optional; the app keeps the last value of each.
+The main conversation's context window: sent at session start (the window), when its fill moves by a whole percent, when the auto-compaction point changes, when the effort of the main loop's model requests changes, and when a main-loop turn ends. Every field is optional; the app keeps the last value of each.
 
 | Field | Type | Notes |
 |---|---|---|
 | `tokens` | integer, optional | Input tokens the last response was answered over |
 | `window` | integer, optional | The context window's size, in tokens |
 | `percent` | integer, optional | `tokens` over `window`, 0 to 100 |
+| `compactAt` | integer, optional | The token count where Claude Code's auto-compaction runs (often below `window`: on auto, a 1M model compacts near 400K); `0` when auto-compaction is off. Sent when known and when it changes (since town-link 1.0.8). An app that knows it fills the context bar toward it |
 | `effort` | string, optional | `low`, `medium`, `high`, `xhigh`, `max` |
 | `lastTurnTokens` | integer, optional | The tokens the main conversation's last turn added: uncached input, cache writes and output, summed over its requests. Cache reads (the conversation re-sent at each step) are left out. Sent when a turn ends |
 

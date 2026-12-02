@@ -53,16 +53,29 @@ public struct ContextUsage: Sendable, Equatable {
     public var tokens: Int64?
     public var window: Int64?
     public var percent: Int64?
+    /// The token count where auto-compaction runs (since town-link 1.0.8), 0 when it is off. Often
+    /// below `window`: on auto, a 1M model compacts near 400K.
+    public var compactAt: Int64?
     public var effort: String?
     /// Every token the main conversation's last turn sent, read from cache or generated.
     public var lastTurnTokens: Int64?
-    public init(tokens: Int64? = nil, window: Int64? = nil, percent: Int64? = nil, effort: String? = nil, lastTurnTokens: Int64? = nil) {
-        self.tokens = tokens; self.window = window; self.percent = percent; self.effort = effort
+    public init(tokens: Int64? = nil, window: Int64? = nil, percent: Int64? = nil, compactAt: Int64? = nil,
+                effort: String? = nil, lastTurnTokens: Int64? = nil) {
+        self.tokens = tokens; self.window = window; self.percent = percent; self.compactAt = compactAt; self.effort = effort
         self.lastTurnTokens = lastTurnTokens
     }
 
-    /// How full the window is, 0 to 1, when known.
+    /// How near auto-compaction the conversation is, as a whole percent (past 100 when over), when
+    /// both the tokens and the compaction point are known.
+    public var compactPercent: Int64? {
+        guard let t = tokens, let at = compactAt, at > 0 else { return nil }
+        return (t * 100 + at / 2) / at
+    }
+
+    /// How full the bar is, 0 to 1, when known: toward auto-compaction when its point is known,
+    /// else toward the window's end.
     public var fraction: Double? {
+        if let t = tokens, let at = compactAt, at > 0 { return min(1, Double(t) / Double(at)) }
         if let p = percent { return min(1, max(0, Double(p) / 100)) }
         if let t = tokens, let w = window, w > 0 { return min(1, Double(t) / Double(w)) }
         return nil
@@ -348,6 +361,7 @@ public struct Building: Sendable {
             if let v = e.int("tokens") { c.context.tokens = v }
             if let v = e.int("window") { c.context.window = v }
             if let v = e.int("percent") { c.context.percent = v }
+            if let v = e.int("compactAt") { c.context.compactAt = v }
             if let v = e.string("effort") { c.context.effort = v }
             if let v = e.int("lastTurnTokens") { c.context.lastTurnTokens = v }
             out.append(.context(projectId: p, sessionId: s))

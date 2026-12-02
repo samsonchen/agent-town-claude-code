@@ -11,7 +11,7 @@ What the events carry:
 - The project's name (the repository's or the folder's name, never the full path) and a hash of the project's identity, so sessions in one project share a block.
 - The start of each prompt, shown on the ticket as you typed it.
 - Tool names and short descriptions of what a tool, a subagent or a background task is doing (for example a file's name, or a subagent's description).
-- The model, the effort and how full the context window is.
+- The model, the effort, how full the context window is, and the token count where Claude Code compacts it on its own.
 - town-link's own version, for the app's update notice.
 
 **To Haiku, on your own Claude plan or API key.** For each new task, town-link makes a few short requests to Claude's Haiku model through Claude Code (`$.model.complete` and `$.model.classify`), never to any other service:
@@ -36,7 +36,7 @@ The answers are only labels for the office. If a request fails, the office falls
 | `agent.spawn` | Pages a staff member for each subagent |
 | `session.send`, `session.receive` | Notices messages between agents and finished background tasks |
 | `session.compact`, `command.run` (`/compact`) | Shows the compaction scene |
-| `session.measure` | Reads how full the context window is |
+| `session.measure` | Reads how full the context window is, and where auto-compaction runs |
 | `tool.judge` | Notes that auto mode's classifier, not you, is answering a permission ask, and whether it gave a verdict |
 | `session.append` (note rows only) | Reads a Stop hook's reason when it sends Claude Code back to work |
 | `command.run` (`/town`) | Shows town-link's status, or turns sending on or off |

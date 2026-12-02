@@ -310,8 +310,9 @@ export const register: Register = on => {
       })
       town.out.push(...early)
       ready = true
-      // The context window's size before the first response fills it.
-      const usage = await $.session.usage().catch(() => undefined)
+      // The context window's size before the first response fills it, and where auto-compaction runs.
+      const usage = await $.session.usage({ breakdown: 'summary' }).catch(() => $.session.usage()).catch(() => undefined)
+      safe(() => town.compactPoint(usage?.context?.breakdown)) // first, so both go in one event
       safe(() => town.context(usage?.context))
       collect()
 
@@ -506,11 +507,21 @@ export const register: Register = on => {
   }).catch(passOn)
 
   // The context window's fill, for the bar under each block.
+  // The point where auto-compaction runs can move (/autocompact, a model switch): read it again
+  // after each measure of the context. A local estimate, not awaited; one at a time.
+  let readingCompactPoint = false
   on('session.measure', async ($, e, next) => {
     safe(() => {
       if (e.changed.includes('context')) town.context(e.context)
     })
     collect()
+    if (e.changed.includes('context') && !readingCompactPoint) {
+      readingCompactPoint = true
+      void $.session.usage({ breakdown: 'summary' })
+        .then(u => safe(() => { town.compactPoint(u?.context?.breakdown); collect() }))
+        .catch(() => undefined)
+        .finally(() => { readingCompactPoint = false })
+    }
     return next(e)
   }).catch(passOn)
 

@@ -627,6 +627,21 @@ describe('context window', () => {
     ])
   })
 
+  test('the point where auto-compaction runs is sent when it changes, 0 when it is off', () => {
+    const t = new Town(ids())
+    t.context({ window: 1_000_000 })
+    t.compactPoint({ autoCompactThreshold: 367_000, isAutoCompactEnabled: true })
+    t.compactPoint({ autoCompactThreshold: 367_000, isAutoCompactEnabled: true }) // unchanged
+    t.compactPoint({ isAutoCompactEnabled: true }) // no threshold: keep the last one
+    t.compactPoint(undefined)
+    t.compactPoint({ isAutoCompactEnabled: false })
+    expect(t.drain()).toEqual([
+      { type: 'context.update', window: 1_000_000 },
+      { type: 'context.update', window: 1_000_000, compactAt: 367_000 },
+      { type: 'context.update', window: 1_000_000, compactAt: 0 },
+    ])
+  })
+
   test('the app starting late hears the context and the open ticket again', async () => {
     const t = new Town(ids())
     t.open({ projectName: 'p', surface: 'terminal', ccVersion: '2' })

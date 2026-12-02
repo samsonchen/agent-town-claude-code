@@ -109,6 +109,7 @@
 /* Context bar */
 "Desk %lld" = "%lld 號桌";
 "%@ context" = "%@ 上下文";
+"%@ / %@ auto-compact (%lld%%)" = "%@ / %@ 自動壓縮 (%lld%%)";
 "Context —" = "上下文 —";
 "last turn %@" = "上一輪 %@";
 

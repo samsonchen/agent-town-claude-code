@@ -261,7 +261,7 @@ export class Town {
 
   // -- context window
 
-  private ctx: { tokens?: number; window?: number; percent?: number; effort?: string; lastTurnTokens?: number } = {}
+  private ctx: { tokens?: number; window?: number; percent?: number; compactAt?: number; effort?: string; lastTurnTokens?: number } = {}
   private lastContext?: Ev
 
   /** session.measure: the live context window's fill. */
@@ -269,6 +269,18 @@ export class Town {
     if (!c) return
     const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : undefined)
     this.ctx = { ...this.ctx, tokens: n(c.tokens) ?? this.ctx.tokens, window: n(c.window) ?? this.ctx.window, percent: n(c.percent) ?? this.ctx.percent }
+    this.emitContext()
+  }
+
+  /** `$.session.usage({ breakdown })`: the token count where auto-compaction runs, 0 when it is
+   *  off. The model's window is often larger (on auto, a 1M model compacts near 400K). */
+  compactPoint(b: { autoCompactThreshold?: unknown; isAutoCompactEnabled?: unknown } | undefined) {
+    if (!b) return
+    const at = b.isAutoCompactEnabled === false ? 0
+      : typeof b.autoCompactThreshold === 'number' && Number.isFinite(b.autoCompactThreshold) && b.autoCompactThreshold > 0
+        ? Math.round(b.autoCompactThreshold) : undefined
+    if (at === undefined || at === this.ctx.compactAt) return
+    this.ctx = { ...this.ctx, compactAt: at }
     this.emitContext()
   }
 
@@ -290,19 +302,22 @@ export class Town {
   }
 
   private emitContext() {
-    const { tokens, window, percent, effort, lastTurnTokens } = this.ctx
+    const { tokens, window, percent, compactAt, effort, lastTurnTokens } = this.ctx
     if (window === undefined && effort === undefined && lastTurnTokens === undefined) return
     const ev: Ev = {
       type: 'context.update',
       ...(tokens !== undefined ? { tokens } : {}),
       ...(window !== undefined ? { window } : {}),
       ...(percent !== undefined ? { percent } : {}),
+      ...(compactAt !== undefined ? { compactAt } : {}),
       ...(effort ? { effort } : {}),
       ...(lastTurnTokens !== undefined ? { lastTurnTokens } : {}),
     }
     const last = this.lastContext
-    // The fill moves by tokens every turn; a whole percent, a new window, effort or last-turn count is news.
-    if (last && last.window === ev.window && last.percent === ev.percent && last.effort === ev.effort && last.lastTurnTokens === ev.lastTurnTokens) return
+    // The fill moves by tokens every turn; a whole percent, a new window or compaction point, effort or
+    // last-turn count is news.
+    if (last && last.window === ev.window && last.percent === ev.percent && last.compactAt === ev.compactAt &&
+        last.effort === ev.effort && last.lastTurnTokens === ev.lastTurnTokens) return
     this.lastContext = ev
     this.emit(ev)
   }

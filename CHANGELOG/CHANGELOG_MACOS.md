@@ -4,7 +4,7 @@ What changed in each release of the macOS app. Each version is tagged `v<version
 
 ## Unreleased
 
-(Nothing yet: add what a user would notice as "- " items here; `release.sh --publish` needs at least one.)
+- The context bar fills toward the point where Claude Code compacts the conversation on its own, and says so: "184k / 367k auto-compact (50%)". It turns amber and red as compaction nears, instead of stopping near 37% of a 1M window and dropping. Needs town-link 1.0.8; with an older town-link, or with auto-compaction off, the bar fills toward the end of the window as before.
 
 ## 1.0.28 (2026-11-27)
 

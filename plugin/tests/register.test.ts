@@ -10,7 +10,8 @@ type Posted = { type: string; [k: string]: unknown }
 /** A command typed by the user at a terminal, as the engine stamps it. */
 const typed = { origin: { kind: 'composer' as const }, presentation: { isFullscreen: false, columns: 80 } }
 
-function world(on: any, repoFound: Promise<void> = Promise.resolve()) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function world(on: any, repoFound: Promise<void> = Promise.resolve(), usage: (e: any) => unknown = () => undefined) {
   const clock = mock.clock(on, { now: 1_000_000 })
   mock.store(on)
   const posted: Posted[] = []
@@ -25,7 +26,8 @@ function world(on: any, repoFound: Promise<void> = Promise.resolve()) {
   on('settings.read', () => ({ value: {} }))
   on('session.version', () => ({ value: { version: '2.1.319' } }))
   on('session.model', () => ({ value: 'claude-opus-5-5' }))
-  on('session.usage', () => ({ value: undefined }))
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  on('session.usage', (_: any, e: any) => ({ value: usage(e) }))
   on('command.register', () => ({ value: { command: 'town' } }))
   on('fs.exists', () => ({ value: true }))
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -153,5 +155,30 @@ describe('session start', () => {
     expect(open?.type).toBe('session.open')
     expect(open?.projectId).toMatch(/^[0-9a-f]{16}$/)
     expect(posted.map(ev => [ev.type, ev.sessionId, ev.projectId]).filter(([, s, p]) => s !== 'session-1' || p !== open?.projectId)).toEqual([])
+  })
+})
+
+describe('auto-compaction point', () => {
+  test('is read at session start and again after a measure of the context', async ($, on) => {
+    let threshold = 367_000
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { clock, posted } = world(on, undefined, (e: any) => ({
+      startedAt: 0,
+      context: {
+        window: 1_000_000,
+        ...(e?.breakdown ? { breakdown: { autoCompactThreshold: threshold, isAutoCompactEnabled: true } } : {}),
+      },
+    }))
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    on('session.measure', (_: any, e: any) => ({ changed: e.changed }))
+
+    await $.session.start({ cwd: '/work/town', surface: 'terminal', isInteractive: true })
+    await clock.advance(1_000)
+    threshold = 217_000 // /autocompact 250k
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await ($.session as any).measure({ changed: ['context'], context: { tokens: 30_000, window: 1_000_000, percent: 3 } })
+    await clock.advance(1_000)
+
+    expect(posted.filter(ev => ev.type === 'context.update').map(ev => ev.compactAt)).toEqual([367_000, 367_000, 217_000])
   })
 })

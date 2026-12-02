@@ -388,7 +388,8 @@ struct Labels {
     }
     func desk(_ n: Int) -> String { t("Desk \(n)") }
     /// "131k / 200K (66%) · last turn 137.5k", or what is known of it. The window's size is
-    /// a whole number (1M, 256K); the last turn, the tokens it added.
+    /// a whole number (1M, 256K); the last turn, the tokens it added. When town-link sends where
+    /// auto-compaction runs, the fill is measured toward that: "131k / 367k auto-compact (36%)".
     func contextLine(_ c: ContextUsage) -> String {
         func used(_ n: Int64) -> String { n >= 1_000_000 ? String(format: "%.1fM", Double(n) / 1e6) : n >= 1000 ? "\((n + 500) / 1000)k" : "\(n)" }
         func size(_ n: Int64) -> String { n >= 1_000_000 ? "\((n + 500_000) / 1_000_000)M" : n >= 1000 ? "\((n + 500) / 1000)K" : "\(n)" }
@@ -402,6 +403,8 @@ struct Labels {
         let pct = c.percent.map { " (\($0)%)" } ?? ""
         var line: String
         switch (c.tokens, c.window) {
+        case let (n?, _) where c.compactPercent != nil:
+            line = t("\(used(n)) / \(used(c.compactAt!)) auto-compact (\(c.compactPercent!)%)")
         case let (t?, w?): line = "\(used(t)) / \(size(w))\(pct)"
         case let (nil, w?): line = t("\(size(w)) context")
         default: line = t("Context —")

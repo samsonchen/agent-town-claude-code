@@ -896,6 +896,10 @@
               "minimum": 0,
               "maximum": 100
             },
+            "compactAt": {
+              "type": "integer",
+              "minimum": 0
+            },
             "effort": {
               "type": "string",
               "enum": [

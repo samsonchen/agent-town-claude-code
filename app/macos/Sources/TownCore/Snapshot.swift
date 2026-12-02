@@ -50,6 +50,7 @@ extension Building {
                 put(&ctx, "tokens", c.context.tokens)
                 put(&ctx, "window", c.context.window)
                 put(&ctx, "percent", c.context.percent)
+                put(&ctx, "compactAt", c.context.compactAt)
                 put(&ctx, "effort", c.context.effort)
                 put(&ctx, "lastTurnTokens", c.context.lastTurnTokens)
                 if !ctx.isEmpty { d["context"] = ctx }

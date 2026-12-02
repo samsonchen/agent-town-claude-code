@@ -2,6 +2,10 @@
 
 What changed in each version of town-link, the Claude Code plugin. There are no releases: a version reaches users when `version` in `plugin/.claude-plugin/plugin.json` is raised on `main`, and they run `claude plugin update town-link@agent-town-claude-code`. `git log -- plugin` lists its commits. The macOS and Windows apps have their own changelogs and version numbers. Whether a town-link and an app work together depends only on the protocol version.
 
+## 1.0.8 (2026-12-02)
+
+- The context bar now fills toward the point where Claude Code compacts the conversation on its own, not toward the end of the window. Since Claude Code 2.1.334, a 1M model on auto compacts near 400K, so the bar used to stop near 37% and then drop. town-link now also sends that point (and that auto-compaction is off, when it is), read from Claude Code without a model request. It shows with the next macOS app release (after 1.0.28); older apps ignore it.
+
 ## 1.0.7 (2026-11-26)
 
 - Where an organization manages Claude Code (a Team or Enterprise login), Claude Code no longer shows lines such as "town-link: its classic.Stop hook was skipped" during your sessions. town-link no longer uses the hooks Claude Code holds back there. The only one left shows up only when Claude Code compacts the conversation, and does no harm.

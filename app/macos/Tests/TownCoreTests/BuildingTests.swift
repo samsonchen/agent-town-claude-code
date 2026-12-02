@@ -250,3 +250,22 @@ func replay(_ name: String, sound: SoundSettings = SoundSettings()) throws -> (B
                       fields: ["window": .number(1_000_000), "lastTurnTokens": .number(137_500)]))
     #expect(b.blocks["p"]?.chiefs["s"]?.context.lastTurnTokens == 137_500)
 }
+
+@Test func contextFillsTowardTheAutoCompactionPoint() {
+    var b = Building()
+    func ev(_ seq: Int, _ f: [String: JSONValue]) -> TownEvent {
+        TownEvent(type: "context.update", sessionId: "s", seq: seq, ts: Int64(seq), projectId: "p", fields: f)
+    }
+    b.apply(ev(1, ["tokens": .number(183_500), "window": .number(1_000_000), "percent": .number(18)]))
+    #expect(b.blocks["p"]?.chiefs["s"]?.context.fraction == 0.18)
+    // On auto, a 1M model compacts near 367K: the bar fills toward that, not the window.
+    b.apply(ev(2, ["compactAt": .number(367_000)]))
+    var c = b.blocks["p"]?.chiefs["s"]?.context
+    #expect(c?.compactPercent == 50)
+    #expect(c?.fraction == 0.5)
+    // Auto-compaction off (0): back to the window.
+    b.apply(ev(3, ["compactAt": .number(0)]))
+    c = b.blocks["p"]?.chiefs["s"]?.context
+    #expect(c?.compactPercent == nil)
+    #expect(c?.fraction == 0.18)
+}
