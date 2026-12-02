@@ -1,6 +1,6 @@
 cask "agent-town" do
-  version "1.0.28"
-  sha256 "62ea9b59551659f0b8c8d144c9d7c1f3d6e7d75c3350ab085e2755acdb8bc2eb"
+  version "1.0.29"
+  sha256 "8e33af0ce2e6c1e492b88cee3e2cab1b4936401c16ab40cc2b30de3cef8868d0"
 
   url "https://github.com/samsonchen/agent-town-claude-code/releases/download/v#{version}/AgentTown-#{version}.dmg"
   name "agent-town"
