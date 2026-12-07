@@ -2,7 +2,7 @@
 
 What changed in each release of the macOS app. Each version is tagged `v<version>` in this repository, and `git log v<previous>..v<version> -- app/macos` lists its commits. The Windows app and the town-link plugin have their own changelogs and version numbers. Whether an app and a town-link work together depends only on the protocol version.
 
-## Unreleased
+## 1.0.30 (2026-12-07)
 
 - Fixed: now and then a large colored shape flashed across the office for about a second, filling the window. Something a character idling on the bench held could grow out of shape; it now keeps its size.
 
