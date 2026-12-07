@@ -154,6 +154,7 @@ extension TownScene {
             for e in props { a.root.addChild(e) }
             let start = Date()
             var turn = 0
+            var cubeFrom = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1), cubeTo = cubeFrom, turnStarted: Float = 0
             while Date() < a.breakEnds {
                 let t = Float(Date().timeIntervalSince(start))
                 switch pastime {
@@ -164,14 +165,20 @@ extension TownScene {
                         e.position = Self.hands(0.22, forward: 0.16) + [0.14 * k * cos(phase), 0.2 * k * (1 + sin(phase)), 0]
                     }
                 case .cube:
-                    props[0].position = Self.hands(0.24, forward: 0.17)
                     let step = Int(t / 0.7)
                     if step != turn { // a quarter turn about a random axis, now and then
                         turn = step
                         let axis: SIMD3<Float> = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].randomElement()!
-                        props[0].move(to: Transform(rotation: props[0].orientation * simd_quatf(angle: .pi / 2, axis: axis),
-                                                    translation: props[0].position), relativeTo: a.root, duration: 0.25)
+                        cubeFrom = cubeTo
+                        cubeTo = simd_normalize(cubeTo * simd_quatf(angle: .pi / 2, axis: axis))
+                        turnStarted = t
                     }
+                    // The turn is eased here and the whole transform written every frame, from rotations kept
+                    // here: a RealityKit move animation, started from the cube's own transform each turn, ends
+                    // a little off, and the error grew with every turn until the cube filled the window.
+                    let u = min(1, (t - turnStarted) / 0.25)
+                    props[0].transform = Transform(scale: .one, rotation: simd_slerp(cubeFrom, cubeTo, u * u * (3 - 2 * u)),
+                                                   translation: Self.hands(0.24, forward: 0.17))
                 case .toss:
                     let h = abs(sin(t * 2.4))
                     props[0].position = Self.hands(0.22, forward: 0.14) + [0.1 * k, 0.5 * k * h, 0]
