@@ -6,7 +6,8 @@ import Combine
 /// every frame for as long as its view is in a window, and macOS does not slow it down when the
 /// window cannot be seen: covered by other windows, minimized, on another Space, ordered out with
 /// no session open, or with the display asleep. While `seen` is false the office view takes the
-/// scene and its labels out of the window, so nothing is drawn; the town itself carries on.
+/// office out of its scene and the labels out of the window, so nothing is drawn; the town itself
+/// carries on.
 @MainActor
 final class OfficeVisibility: ObservableObject {
     @Published private(set) var seen = true
@@ -69,7 +70,7 @@ final class OfficeVisibility: ObservableObject {
 }
 
 /// Moves that come out right after the office was out of sight. A timed move under way when the
-/// scene leaves the window stops where it is, so a character walking then stood frozen mid-floor
+/// office leaves its scene stops where it is, so a character walking then stood frozen mid-floor
 /// (characters' clips, by contrast, play on when the scene comes back). Every timed move goes through `glide`, which notes where it ends and when;
 /// when the scene is drawn again, `resume` puts what has arrived in place and finishes the rest
 /// in the time left.

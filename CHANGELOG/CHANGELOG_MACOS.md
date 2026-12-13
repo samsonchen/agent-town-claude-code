@@ -4,7 +4,7 @@ What changed in each release of the macOS app. Each version is tagged `v<version
 
 ## Unreleased
 
-- Uses far less CPU. The office is no longer drawn while no one can see it: with its window covered, minimized, on another Space or hidden, with the screen locked or the display off, the app now uses about 1–2% of a CPU core instead of about half of one. The labels over the office are redrawn only when something in them changes.
+- Uses less CPU. The office is no longer drawn while no one can see it: with its window covered, minimized, on another Space or hidden, with the screen locked or the display off, the app uses about a tenth of a CPU core instead of about half of one. The labels over the office are redrawn only when something in them changes.
 
 ## 1.0.30 (2026-12-07)
 

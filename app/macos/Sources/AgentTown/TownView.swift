@@ -156,21 +156,36 @@ struct TownView: View {
             // Text grows with the office in a window larger than it.
             let _ = { ViewScale.zoom = max(1, min(Self.maxZoom, pixelsPerMeter(geo.size) / Self.pixelsPerMeter)) }()
             ZStack(alignment: .topLeading) {
-                // Nothing is drawn while no one can see the window (spec: Drawing only while seen).
-                if visibility.seen {
-                    RealityView { content in
+                // One RealityView for the window's whole life: a rebuilt one sometimes never draws
+                // (see todo.md, the office going empty). While no one can see the window, the
+                // office is taken out of its scene instead, so there is nothing to draw (spec:
+                // Drawing only while seen).
+                let seen = visibility.seen
+                RealityView { content in
+                    if seen {
                         content.add(scene.root)
                         content.add(camera)
-                        // Also carries on moves stopped while out of sight, on the first frame.
-                        overlay.follow(scene, in: content)
-                    } update: { content in
-                        // Put the scene back if anything took it out of this view.
-                        if scene.root.scene == nil { content.add(scene.root) }
-                        if camera.scene == nil { content.add(camera) }
-                        proj.apply(to: camera)
                     }
-                    .realityViewCameraControls(.none)
-                    .onDisappear { Glides.pause() }
+                    overlay.follow(scene, in: content)
+                } update: { content in
+                    if seen {
+                        // Put the scene back if anything took it out of this view.
+                        if scene.root.scene == nil {
+                            content.add(scene.root)
+                            Glides.resume()
+                        }
+                        if camera.scene == nil { content.add(camera) }
+                    } else {
+                        if scene.root.scene != nil {
+                            Glides.pause()
+                            content.remove(scene.root)
+                        }
+                        if camera.scene != nil { content.remove(camera) }
+                    }
+                    proj.apply(to: camera)
+                }
+                .realityViewCameraControls(.none)
+                if seen {
                     OverlayLayer(model: overlay, projector: proj, zoom: ViewScale.zoom)
                         .allowsHitTesting(false)
                 }

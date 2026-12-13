@@ -21,22 +21,14 @@ final class OverlayModel: ObservableObject {
     @Published private(set) var frame = OverlayFrame()
     private var updates: EventSubscription?
 
-    /// Follows `scene` through the frames of `content`, the RealityView it is in. Called each time
-    /// the RealityView is made, which is again after the window was out of sight.
-    ///
-    /// On the first frame, the scene is drawn again: moves stopped while the office was out of
-    /// sight carry on (`Glides`).
+    /// Follows `scene` through the frames of `content`, the RealityView it is in. While the office
+    /// is out of the scene (out of sight), nothing is worked out.
     func follow(_ scene: TownScene, in content: some RealityViewContentProtocol) {
         updates?.cancel()
         refresh(scene)
-        var first = true
         updates = content.subscribe(to: SceneEvents.Update.self) { [weak self, weak scene] (_: SceneEvents.Update) in
             MainActor.assumeIsolated {
-                guard let self, let scene else { return }
-                if first {
-                    first = false
-                    Glides.resume()
-                }
+                guard let self, let scene, scene.root.scene != nil else { return }
                 self.refresh(scene)
             }
         }
