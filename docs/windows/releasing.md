@@ -45,6 +45,6 @@ The installer and the app are not code-signed, so SmartScreen shows "Windows pro
 
 The installer allows Windows 10 (`MinVersion=10.0`), at the user's choice (2026-11-13), but the app is tested only on Windows 11; the README says so. Nothing in the app needs Windows 11: Godot 4.7, the tray icon, the TownWindow add-on and the default sounds all exist on Windows 10.
 
-## Only x64 for now
+## Only x64
 
-The export preset makes an x64 build, which also runs on Windows on ARM through emulation. An ARM64 build waits until one has been run on an ARM machine (`docs/windows/verification.md`).
+The app is built for x64 only, installer and Store package alike (the user's decision, 2026-12-13: Windows on ARM is not common). An ARM PC runs the x64 build through emulation; 1.0.19 was checked that way in the Windows on ARM VM. There is no ARM64 export preset and none is planned. `native/build.ps1` still builds the add-on for ARM64 too (the DLL is committed but an x64 app never loads it); `-Arch x86_64` builds only what the app uses.
