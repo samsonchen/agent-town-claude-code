@@ -44,7 +44,7 @@ extension TownScene {
                     t.translation += [0.25, 0.35, -0.1]
                     t.rotation = simd_quatf(angle: 0.9, axis: [0, 1, 0]) * t.rotation
                     t.scale = [0.2, 0.2, 0.2]
-                    sheet.move(to: t, relativeTo: sheet.parent, duration: 0.35)
+                    sheet.glide(to: t, relativeTo: sheet.parent, duration: 0.35)
                     try? await Task.sleep(for: .seconds(0.18))
                     Task { @MainActor in
                         try? await Task.sleep(for: .seconds(0.35))
@@ -98,7 +98,7 @@ extension TownScene {
                     var up = rest
                     up.translation += [flip ? 0.12 : -0.12, 0.28, 0]
                     up.rotation = simd_quatf(angle: flip ? 0.5 : -0.5, axis: [0, 0, 1]) * simd_quatf(angle: 0.6, axis: [1, 0, 0])
-                    sheet.move(to: up, relativeTo: stack, duration: 0.3)
+                    sheet.glide(to: up, relativeTo: stack, duration: 0.3)
                     try? await Task.sleep(for: .seconds(0.7))
                     guard chief.compacting, chief.papers === stack else { sheet.transform = rest; break }
                     // Back under the stack: the others rise one place and this one goes to the bottom.
@@ -107,7 +107,7 @@ extension TownScene {
                     }
                     var low = rest
                     low.translation.y = heights[0]
-                    sheet.move(to: low, relativeTo: stack, duration: 0.3)
+                    sheet.glide(to: low, relativeTo: stack, duration: 0.3)
                     try? await Task.sleep(for: .seconds(0.3))
                 }
                 flip.toggle()

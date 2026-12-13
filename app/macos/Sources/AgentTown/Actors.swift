@@ -154,7 +154,7 @@ final class Phone {
         for i in 0..<steps {
             var t = base
             t.rotation = base.rotation * simd_quatf(angle: (i % 2 == 0 ? 0.18 : -0.18), axis: [0, 1, 0])
-            device.move(to: i == steps - 1 ? base : t, relativeTo: device.parent, duration: 0.09)
+            device.glide(to: i == steps - 1 ? base : t, relativeTo: device.parent, duration: 0.09)
             try? await Task.sleep(for: .seconds(0.1))
         }
         device.transform = base
@@ -167,11 +167,11 @@ final class Phone {
         var t = Transform(matrix: handset.transformMatrix(relativeTo: space))
         t.translation = actor.root.position + actor.root.orientation.act([0.13, 0.43, 0.06] * (Layout.characterScale / 0.75))
         t.rotation = actor.root.orientation * simd_quatf(angle: .pi / 2, axis: [0, 0, 1])
-        handset.move(to: t, relativeTo: space, duration: 0.3)
+        handset.glide(to: t, relativeTo: space, duration: 0.3)
     }
 
     func hangUp() {
-        handset.move(to: rest, relativeTo: handset.parent, duration: 0.3)
+        handset.glide(to: rest, relativeTo: handset.parent, duration: 0.3)
     }
 }
 

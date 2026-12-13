@@ -39,7 +39,7 @@ extension TownScene {
         exec.entity.addChild(card)
         var t = card.transform
         t.scale = [1, 1, 1]
-        card.move(to: t, relativeTo: card.parent, duration: 0.35, timingFunction: .easeOut)
+        card.glide(to: t, relativeTo: card.parent, duration: 0.35, timingFunction: .easeOut)
     }
 
     func scheduleRemoved(_ id: String) {
@@ -48,7 +48,7 @@ extension TownScene {
         if card.parent != nil {
             var t = card.transform
             t.scale = [0.01, 0.01, 0.01]
-            card.move(to: t, relativeTo: card.parent, duration: 0.25, timingFunction: .easeIn)
+            card.glide(to: t, relativeTo: card.parent, duration: 0.25, timingFunction: .easeIn)
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(260))
                 card.removeFromParent()
@@ -73,7 +73,7 @@ extension TownScene {
                 card.transform = t
                 exec.entity.addChild(card)
             } else {
-                card.move(to: t, relativeTo: card.parent, duration: 0.3, timingFunction: .easeInOut)
+                card.glide(to: t, relativeTo: card.parent, duration: 0.3, timingFunction: .easeInOut)
             }
         }
     }

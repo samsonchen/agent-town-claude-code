@@ -18,6 +18,10 @@ struct TownView: View {
     @AppStorage(Prefs.opacity) private var opacity = 1.0
     /// Pans the view toward moving characters when the office does not fit (spec: auto-scroll).
     @State private var autoScroll = AutoScroll()
+    /// Whether anyone can see the window; nothing is drawn while no one can.
+    @StateObject private var visibility = OfficeVisibility()
+    /// The labels over the scene, redrawn only when they change.
+    @StateObject private var overlay = OverlayModel()
 
     /// The smallest window: a corner of a laptop screen. A window smaller than the office scrolls.
     static let minSize = CGSize(width: 320, height: 240)
@@ -152,25 +156,24 @@ struct TownView: View {
             // Text grows with the office in a window larger than it.
             let _ = { ViewScale.zoom = max(1, min(Self.maxZoom, pixelsPerMeter(geo.size) / Self.pixelsPerMeter)) }()
             ZStack(alignment: .topLeading) {
-                RealityView { content in
-                    content.add(scene.root)
-                    content.add(camera)
-                } update: { content in
-                    // Put the scene back if anything took it out of this view.
-                    if scene.root.scene == nil { content.add(scene.root) }
-                    if camera.scene == nil { content.add(camera) }
-                    proj.apply(to: camera)
-                }
-                .realityViewCameraControls(.none)
-                TimelineView(.animation) { _ in
-                    ZStack(alignment: .topLeading) {
-                        CallLines(lines: scene.callLines(), projector: proj)
-                        MeterOverlay(items: scene.meterItems(), projector: proj, zoom: ViewScale.zoom)
-                        // After the context bars, so a statement or tag is never hidden under one.
-                        LabelOverlay(items: scene.labelItems(), projector: proj, zoom: ViewScale.zoom)
+                // Nothing is drawn while no one can see the window (spec: Drawing only while seen).
+                if visibility.seen {
+                    RealityView { content in
+                        content.add(scene.root)
+                        content.add(camera)
+                        // Also carries on moves stopped while out of sight, on the first frame.
+                        overlay.follow(scene, in: content)
+                    } update: { content in
+                        // Put the scene back if anything took it out of this view.
+                        if scene.root.scene == nil { content.add(scene.root) }
+                        if camera.scene == nil { content.add(camera) }
+                        proj.apply(to: camera)
                     }
+                    .realityViewCameraControls(.none)
+                    .onDisappear { Glides.pause() }
+                    OverlayLayer(model: overlay, projector: proj, zoom: ViewScale.zoom)
+                        .allowsHitTesting(false)
                 }
-                .allowsHitTesting(false)
             }
             .contentShape(Rectangle())
             .onTapGesture(coordinateSpace: .local) { point in
@@ -206,6 +209,7 @@ struct TownView: View {
             .background(WindowReader { w in
                 guard let w else { return }
                 w.alphaValue = Prefs.clampOpacity(opacity) // also when the window opens or is made again
+                visibility.watch(w)
                 guard w !== window else { return }
                 window = w
                 WindowPresence.shared.window = w

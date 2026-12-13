@@ -285,6 +285,15 @@ When nothing is newer, the window says each is up to date.
 - Not supported: Desktop app WSL sessions (plugins are not loaded there), SSH sessions (they run on another machine), cloud sessions and Claude Code on the web (they cannot reach the app on the user's Mac), and Cowork (it takes plugins from the claude.ai account and runs commands in a Linux VM; plugin modules are not documented to run there).
 - `claude -p` runs also load mods. Whether they appear in the building is a setting to decide (see [roadmap.md](roadmap.md)).
 
+## Drawing only while seen
+
+The office is drawn only while someone can see it (since the macOS app after 1.0.30). RealityKit draws a frame at the display's rate for as long as its view is in a window, and macOS does not slow it down when the window cannot be seen: 1.0.30 used about half a CPU core all day with the office window open, minimized or covered alike.
+
+- **Out of sight**, the office is not drawn: the window covered by other windows, minimized, on another Space, ordered out because no session is open, with the screen locked, or with the display asleep (the display off, with the Mac awake). The 3D view and its labels are taken out of the window about a second after it went out of sight, so a quick Space switch or a window passing over does not rebuild them. The town carries on: events are applied, characters' trips run on and sounds play. Back in sight, drawing starts again at once.
+- **Moves carry on.** A timed move under way when the 3D view leaves the window stops where it is. Every timed move notes where it ends and when; back in sight, a move that has ended is put at its end and one still under way finishes in the time left. Without this, a character walking when the window went out of sight stood frozen mid-floor. Characters' clips (idle, typing) play on by themselves when the view comes back.
+- **Labels redraw only when they change.** After each frame drawn, the overlay's items (call lines, context bars, tags) are worked out again and compared with the last; the overlay is redrawn only when they differ (someone moved, a tag's text changed, a bar filled) or the camera panned or zoomed. A scrolling sign still scrolls.
+- Measured with fixture 05 in a debug build (idle, 45 s in, CPU over 10 s): 30% visible and 32% minimized before; 25% visible, about 1% minimized and 1.5% with the display asleep and the screen locked after. What is left while visible is RealityKit drawing at the display's rate.
+
 ## Out of scope for the first version
 
 - Windows and Linux apps. The protocol is designed so they can be added later. A Windows app is now planned on its own: see [windows/](windows/README.md).

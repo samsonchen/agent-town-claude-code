@@ -388,7 +388,7 @@ final class TownScene: ObservableObject {
             a.root.transform = t
             return
         }
-        a.root.move(to: t, relativeTo: a.root.parent, duration: seconds, timingFunction: .linear)
+        a.root.glide(to: t, relativeTo: a.root.parent, duration: seconds, timingFunction: .linear)
         try? await Task.sleep(for: .seconds(seconds))
     }
 
@@ -482,7 +482,7 @@ final class TownScene: ObservableObject {
             var t = node.entity.transform
             t.translation = [o.x, 0, o.y]
             if node.placed {
-                node.entity.move(to: t, relativeTo: root, duration: 0.6, timingFunction: .easeInOut)
+                node.entity.glide(to: t, relativeTo: root, duration: 0.6, timingFunction: .easeInOut)
             } else {
                 node.entity.transform = t
                 root.addChild(node.entity)
@@ -696,13 +696,18 @@ final class TownScene: ObservableObject {
 
     // MARK: Labels
 
-    struct LabelItem {
+    struct LabelItem: Equatable {
         enum Style { case name, faint, hat, ticket, bubble, badge, sign, ring, speech, statement }
         let id: String
         let anchor: SIMD3<Float>
         let lines: [(String, Style)]
         /// A sign whose task titles are too wide to show whole: the whole sign scrolls.
         var scroll = false
+
+        static func == (a: LabelItem, b: LabelItem) -> Bool {
+            a.id == b.id && a.anchor == b.anchor && a.scroll == b.scroll
+                && a.lines.elementsEqual(b.lines) { $0.0 == $1.0 && $0.1 == $1.1 }
+        }
     }
 
     /// Lines between the two ends of each call in progress, and from each character
@@ -721,7 +726,7 @@ final class TownScene: ObservableObject {
     }
 
     /// The context bar under a project block: one per Chief of Staff (session) there.
-    struct MeterItem {
+    struct MeterItem: Equatable {
         let id: String
         /// The middle of the block's front edge.
         let anchor: SIMD3<Float>

@@ -2,6 +2,10 @@
 
 What changed in each release of the macOS app. Each version is tagged `v<version>` in this repository, and `git log v<previous>..v<version> -- app/macos` lists its commits. The Windows app and the town-link plugin have their own changelogs and version numbers. Whether an app and a town-link work together depends only on the protocol version.
 
+## Unreleased
+
+- Uses far less CPU. The office is no longer drawn while no one can see it: with its window covered, minimized, on another Space or hidden, with the screen locked or the display off, the app now uses about 1–2% of a CPU core instead of about half of one. The labels over the office are redrawn only when something in them changes.
+
 ## 1.0.30 (2026-12-07)
 
 - Fixed: now and then a large colored shape flashed across the office for about a second, filling the window. Something a character idling on the bench held could grow out of shape; it now keeps its size.
