@@ -20,6 +20,15 @@ public:
 	static void show_without_focus(int64_t hwnd);
 	static bool set_owner(int64_t hwnd, int64_t owner_hwnd);
 	static int64_t get_owner(int64_t hwnd);
+	static int64_t unseen_reasons(int64_t hwnd);
+
+	// The bits of unseen_reasons: why no one can see the window now.
+	enum Unseen {
+		UNSEEN_CLOAKED = 1, // on another virtual desktop (or cloaked by Windows for another reason)
+		UNSEEN_LOCKED = 2, // the session is locked
+		UNSEEN_DISPLAY_OFF = 4, // the session's display is off
+		UNSEEN_DISCONNECTED = 8, // the session is disconnected (Remote Desktop closed, or switched user)
+	};
 };
 
 } // namespace godot

@@ -6,7 +6,7 @@
 env = SConscript("godot-cpp/SConstruct", {"api_version": "4.4"})
 env.Append(CPPPATH=["src/"])
 if env["platform"] == "windows":
-    env.Append(LIBS=["user32", "comctl32"])
+    env.Append(LIBS=["user32", "comctl32", "dwmapi", "wtsapi32"])
 
 library = env.SharedLibrary(
     "../addons/town_window/bin/town_window{}{}".format(env["suffix"], env["SHLIBSUFFIX"]),

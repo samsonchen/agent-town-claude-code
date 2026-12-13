@@ -35,6 +35,10 @@ const COLUMNS_DELAY := 300 ## msec the window's size must hold before the column
 const MIN_SIZE := Vector2i(320, 240)
 const TIP_SIDE_MARGIN := 10.0 ## the least room between the tip and the window's sides
 const NEW_WINDOW_INSET := 12 ## a new installation's window, in from the screen's top-right corner
+const UNSEEN_CLOAKED := 1 ## TownWindow.unseen_reasons bits (town_window.h)
+const UNSEEN_LOCKED := 2
+const UNSEEN_DISPLAY_OFF := 4
+const UNSEEN_DISCONNECTED := 8
 const AUTO_SCROLL_PAUSE := 10000 ## msec the user's own scrolling, or walking the CEO, holds auto-scroll off
 
 enum Menu { ABOUT, SHOW, ON_TOP, SOUND, SETTINGS, QUIT, APP_UPDATE, PLUGIN_UPDATE }
@@ -73,6 +77,8 @@ var _columns_at := -1 ## msec when the column count is chosen next; -1 when noth
 var _place := WindowPlace.new() ## when the window's place is saved, and a saved place waiting for its screen
 var _place_check_at := 0 ## msec when a waiting place is checked for its screen next
 var _visibility := OfficeVisibility.new() ## drawing stops while no window of the app can be seen
+var _has_unseen_reasons := ClassDB.class_exists("TownWindow") and ClassDB.class_has_method("TownWindow", "unseen_reasons")
+var _unseen_why := 0 ## the add-on's last answer, for the log
 
 
 func _ready() -> void:
@@ -421,17 +427,46 @@ func _window_showing() -> bool:
 
 
 ## Someone may see a window of the app: the office, or Settings, Updates or About (drawn by the same
-## render loop). A snapshot run always draws. Covered by other windows counts as seen: Windows has
-## no event for it (docs/windows/: Drawing only while seen).
+## render loop). A snapshot run always draws. No one sees any of them with the session locked or
+## disconnected or the display off, and the office not while on another virtual desktop; the add-on
+## tells these (`TownWindow.unseen_reasons`; an add-on built before it tells none). Covered by other
+## windows counts as seen: Windows has no event for it (docs/windows/spec.md: Drawing only while seen).
 func _anything_seen() -> bool:
 	if _args.has("snapshot"):
 		return true
-	if _window_showing() and get_window().visible:
+	var why: int = _unseen_reasons()
+	_unseen_why = why
+	if why & (UNSEEN_LOCKED | UNSEEN_DISPLAY_OFF | UNSEEN_DISCONNECTED):
+		return false
+	if _window_showing() and get_window().visible and not (why & UNSEEN_CLOAKED):
 		return true
 	for w: Window in [_settings_window, _updates_window, _about_window]:
 		if w != null and w.visible and w.mode != Window.MODE_MINIMIZED:
 			return true
 	return false
+
+
+## TownWindow.unseen_reasons for the office window, or 0 when the add-on does not have it.
+func _unseen_reasons() -> int:
+	if not _has_unseen_reasons:
+		return 0
+	return int(ClassDB.class_call_static("TownWindow", "unseen_reasons", _hwnd()))
+
+
+## For the log: why drawing stopped, in words.
+static func unseen_words(why: int, showing: bool) -> String:
+	var out: PackedStringArray = []
+	if why & UNSEEN_LOCKED:
+		out.append("locked")
+	if why & UNSEEN_DISPLAY_OFF:
+		out.append("display off")
+	if why & UNSEEN_DISCONNECTED:
+		out.append("disconnected")
+	if why & UNSEEN_CLOAKED:
+		out.append("another desktop")
+	if out.is_empty():
+		out.append("window not showing" if not showing else "out of sight")
+	return ", ".join(out)
 
 
 func _sync_menu() -> void:
@@ -715,6 +750,10 @@ func _fit_window(before: Variant = null) -> void:
 func _process(delta: float) -> void:
 	if _visibility.step(_anything_seen(), delta):
 		_visibility.apply()
+		if _visibility.paused:
+			print("agent-town: drawing paused (%s)" % unseen_words(_unseen_why, _window_showing()))
+		else:
+			print("agent-town: drawing resumed")
 	_auto_clock += delta
 	_keep_place()
 	if _columns_at >= 0 and Time.get_ticks_msec() >= _columns_at:

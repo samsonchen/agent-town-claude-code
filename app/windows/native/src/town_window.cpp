@@ -5,6 +5,8 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <commctrl.h>
+#include <dwmapi.h>
+#include <wtsapi32.h>
 
 using namespace godot;
 
@@ -53,6 +55,82 @@ LRESULT CALLBACK keep_off_taskbar(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_P
 	return DefSubclassProc(h, msg, wp, lp);
 }
 
+// GUID_SESSION_DISPLAY_STATUS from winnt.h, defined here: the header only declares it unless
+// INITGUID is set, and no import library is sure to hold it.
+const GUID SESSION_DISPLAY_STATUS = { 0x2b84c20e, 0xad23, 0x4ddf, { 0x93, 0xdb, 0x05, 0xff, 0xbd, 0x7e, 0xfc, 0xa5 } };
+
+// What the session watcher has heard: Windows tells a window about these only by messages.
+bool session_locked = false;
+bool session_disconnected = false;
+bool display_off = false;
+
+LRESULT CALLBACK session_watch_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+	if (msg == WM_WTSSESSION_CHANGE) {
+		switch (wp) {
+			case WTS_SESSION_LOCK:
+				session_locked = true;
+				break;
+			case WTS_SESSION_UNLOCK:
+				session_locked = false;
+				break;
+			case WTS_CONSOLE_DISCONNECT:
+			case WTS_REMOTE_DISCONNECT:
+				session_disconnected = true;
+				break;
+			case WTS_CONSOLE_CONNECT:
+			case WTS_REMOTE_CONNECT:
+				session_disconnected = false;
+				break;
+			default:
+				break;
+		}
+		return 0;
+	}
+	if (msg == WM_POWERBROADCAST && wp == PBT_POWERSETTINGCHANGE) {
+		const POWERBROADCAST_SETTING *s = reinterpret_cast<const POWERBROADCAST_SETTING *>(lp);
+		if (s != nullptr && IsEqualGUID(s->PowerSetting, SESSION_DISPLAY_STATUS) && s->DataLength >= sizeof(DWORD)) {
+			// 0 off, 1 on, 2 dimmed (a dimmed display can still be seen).
+			display_off = *reinterpret_cast<const DWORD *>(s->Data) == 0;
+		}
+		return TRUE;
+	}
+	return DefWindowProcW(h, msg, wp, lp);
+}
+
+// A hidden window, made once, that hears about the session being locked or disconnected and the
+// display turning off. Godot's message loop on the main thread delivers its messages. Windows sends
+// the display's state at once on registering; the session is taken as unlocked and connected then
+// (the app starts in a session someone is using) unless Windows says otherwise.
+void watch_session() {
+	static bool tried = false;
+	if (tried) {
+		return;
+	}
+	tried = true;
+	WNDCLASSW wc = {};
+	wc.lpfnWndProc = session_watch_proc;
+	wc.hInstance = GetModuleHandleW(nullptr);
+	wc.lpszClassName = L"AgentTownSessionWatch";
+	RegisterClassW(&wc);
+	HWND w = CreateWindowExW(0, wc.lpszClassName, L"agent-town session watch", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
+			wc.hInstance, nullptr);
+	if (w == nullptr) {
+		return;
+	}
+	WTSRegisterSessionNotification(w, NOTIFY_FOR_THIS_SESSION);
+	RegisterPowerSettingNotification(w, &SESSION_DISPLAY_STATUS, DEVICE_NOTIFY_WINDOW_HANDLE);
+	// The lock state now, in case the app starts while the session is locked.
+	WTSINFOEXW *info = nullptr;
+	DWORD bytes = 0;
+	if (WTSQuerySessionInformationW(WTS_CURRENT_SERVER_HANDLE, WTS_CURRENT_SESSION, WTSSessionInfoEx,
+				reinterpret_cast<LPWSTR *>(&info), &bytes) && info != nullptr) {
+		if (info->Level == 1) {
+			session_locked = info->Data.WTSInfoExLevel1.SessionFlags == WTS_SESSIONSTATE_LOCK;
+		}
+		WTSFreeMemory(info);
+	}
+}
+
 } // namespace
 
 void TownWindow::_bind_methods() {
@@ -63,6 +141,7 @@ void TownWindow::_bind_methods() {
 	ClassDB::bind_static_method("TownWindow", D_METHOD("show_without_focus", "hwnd"), &TownWindow::show_without_focus);
 	ClassDB::bind_static_method("TownWindow", D_METHOD("set_owner", "hwnd", "owner_hwnd"), &TownWindow::set_owner);
 	ClassDB::bind_static_method("TownWindow", D_METHOD("get_owner", "hwnd"), &TownWindow::get_owner);
+	ClassDB::bind_static_method("TownWindow", D_METHOD("unseen_reasons", "hwnd"), &TownWindow::unseen_reasons);
 }
 
 // Windows gives no taskbar button to an owned window. The change only takes effect on the taskbar
@@ -147,4 +226,28 @@ bool TownWindow::set_owner(int64_t hwnd, int64_t owner_hwnd) {
 int64_t TownWindow::get_owner(int64_t hwnd) {
 	HWND h = reinterpret_cast<HWND>(hwnd);
 	return IsWindow(h) ? reinterpret_cast<int64_t>(GetWindow(h, GW_OWNER)) : 0;
+}
+
+// Why no one can see the window now, as UNSEEN_* bits; 0 when nothing stops it being seen (it may
+// still be minimized, hidden or covered: GDScript knows the first two, and Windows does not say
+// when a window is covered). The first call starts the session watcher. Cheap enough to call
+// every frame: one DWM query and three flags.
+int64_t TownWindow::unseen_reasons(int64_t hwnd) {
+	watch_session();
+	int64_t why = 0;
+	HWND h = reinterpret_cast<HWND>(hwnd);
+	DWORD cloaked = 0;
+	if (IsWindow(h) && SUCCEEDED(DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && cloaked != 0) {
+		why |= UNSEEN_CLOAKED;
+	}
+	if (session_locked) {
+		why |= UNSEEN_LOCKED;
+	}
+	if (display_off) {
+		why |= UNSEEN_DISPLAY_OFF;
+	}
+	if (session_disconnected) {
+		why |= UNSEEN_DISCONNECTED;
+	}
+	return why;
 }
