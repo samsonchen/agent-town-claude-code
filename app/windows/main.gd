@@ -751,9 +751,9 @@ func _process(delta: float) -> void:
 	if _visibility.step(_anything_seen(), delta):
 		_visibility.apply()
 		if _visibility.paused:
-			print("agent-town: drawing paused (%s)" % unseen_words(_unseen_why, _window_showing()))
+			print("%s agent-town: drawing paused (%s)" % [Time.get_time_string_from_system(), unseen_words(_unseen_why, _window_showing())])
 		else:
-			print("agent-town: drawing resumed")
+			print("%s agent-town: drawing resumed" % Time.get_time_string_from_system())
 	_auto_clock += delta
 	_keep_place()
 	if _columns_at >= 0 and Time.get_ticks_msec() >= _columns_at:
