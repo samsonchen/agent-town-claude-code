@@ -72,6 +72,7 @@ var _auto_clock := 0.0
 var _columns_at := -1 ## msec when the column count is chosen next; -1 when nothing changed
 var _place := WindowPlace.new() ## when the window's place is saved, and a saved place waiting for its screen
 var _place_check_at := 0 ## msec when a waiting place is checked for its screen next
+var _visibility := OfficeVisibility.new() ## drawing stops while no window of the app can be seen
 
 
 func _ready() -> void:
@@ -419,6 +420,20 @@ func _window_showing() -> bool:
 	return settings.show_window and not presence.auto_hidden and get_window().mode != Window.MODE_MINIMIZED
 
 
+## Someone may see a window of the app: the office, or Settings, Updates or About (drawn by the same
+## render loop). A snapshot run always draws. Covered by other windows counts as seen: Windows has
+## no event for it (docs/windows/: Drawing only while seen).
+func _anything_seen() -> bool:
+	if _args.has("snapshot"):
+		return true
+	if _window_showing() and get_window().visible:
+		return true
+	for w: Window in [_settings_window, _updates_window, _about_window]:
+		if w != null and w.visible and w.mode != Window.MODE_MINIMIZED:
+			return true
+	return false
+
+
 func _sync_menu() -> void:
 	_menu.set_item_checked(_menu.get_item_index(Menu.SHOW), settings.show_window and not presence.auto_hidden)
 	_menu.set_item_checked(_menu.get_item_index(Menu.ON_TOP), settings.stay_on_top)
@@ -698,6 +713,8 @@ func _fit_window(before: Variant = null) -> void:
 # --- Auto-scroll ----------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	if _visibility.step(_anything_seen(), delta):
+		_visibility.apply()
 	_auto_clock += delta
 	_keep_place()
 	if _columns_at >= 0 and Time.get_ticks_msec() >= _columns_at:

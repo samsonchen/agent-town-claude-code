@@ -31,6 +31,9 @@ var _scrollers: Dictionary = {} ## sign id -> ScrollingSign
 var _top: TopLayer ## statement cards, above everything else, scrolling signs included
 var _late: Array = [] ## [screen point, lines] of the tags with a statement, drawn on _top
 var _canvas: CanvasItem = self ## where _draw_tag draws: this overlay, or _top for the statements
+var _lines: Array = [] ## the call lines drawn last
+var _items: Array[Dictionary] = [] ## the label items drawn last
+var _view: Array = [] ## the camera and sizes they were drawn for
 
 
 ## Statement cards, drawn last: above the other tags, the context bars and the scrolling signs
@@ -105,16 +108,28 @@ func _apply_zoom() -> void:
 	_boxes.clear()
 
 
+## Redraws only when what it shows changed: a call line, a tag, a bar, a character that moved, or
+## the camera panned, zoomed or the window resized (docs/spec.md → Drawing only while seen). A
+## scrolling sign scrolls by itself. Port of `OverlayModel` in app/macos/Sources/AgentTown/Overlay.swift.
 func _process(_delta: float) -> void:
 	if Z != ViewScale.zoom:
 		_apply_zoom()
+	var lines := scene.call_lines()
+	var items := scene.label_items()
+	var view := [camera.global_transform, camera.projection, camera.size, camera.fov, camera.h_offset, camera.v_offset,
+		get_viewport_rect().size, size, Z]
+	if lines == _lines and items == _items and view == _view:
+		return
+	_lines = lines
+	_items = items
+	_view = view
 	queue_redraw()
 	_top.queue_redraw()
 
 
 func _draw() -> void:
 	# Dashed lines for calls in progress, pages and approval waits, under the tags.
-	for line: Array in scene.call_lines():
+	for line: Array in _lines:
 		var a: Vector3 = line[0]
 		var b: Vector3 = line[1]
 		if camera.is_position_behind(a) or camera.is_position_behind(b):
@@ -122,7 +137,7 @@ func _draw() -> void:
 		draw_dashed_line(camera.unproject_position(a), camera.unproject_position(b), CALL_COLOR, 2.0, 6.0)
 	var seen: Array = []
 	_late.clear()
-	var items := scene.label_items()
+	var items := _items
 	# The context bars first, then the tags, statements and signs, so none is hidden under a bar.
 	for item: Dictionary in items:
 		if item.get("meter", false) and not camera.is_position_behind(item["anchor"]):

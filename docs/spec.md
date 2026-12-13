@@ -293,6 +293,7 @@ The office is drawn only while someone can see it (since the macOS app after 1.0
 - **Moves carry on.** A timed move under way when the office leaves the scene stops where it is. Every timed move notes where it ends and when; back in sight, a move that has ended is put at its end and one still under way finishes in the time left. Without this, a character walking when the window went out of sight stood frozen mid-floor. Characters' clips (idle, typing) play on by themselves.
 - **Labels redraw only when they change.** After each frame drawn, the overlay's items (call lines, context bars, tags) are worked out again and compared with the last; the overlay is redrawn only when they differ (someone moved, a tag's text changed, a bar filled) or the camera panned or zoomed. A scrolling sign still scrolls.
 - Measured with fixture 05 in a debug build (idle, CPU over 10 s): 30% visible and 32% minimized before; 22% visible and 11% minimized after. What is left while visible is RealityKit drawing at the display's rate.
+- The Windows app does this since 1.0.19, for the cases Windows lets it tell so far: see [windows/spec.md](windows/spec.md) → Differences from the macOS app.
 
 ## Out of scope for the first version
 
