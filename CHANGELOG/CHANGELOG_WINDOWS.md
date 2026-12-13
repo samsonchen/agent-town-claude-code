@@ -4,7 +4,7 @@ What changed in each release of the Windows app. Each version is tagged `windows
 
 ## 1.0.19 (2026-12-13)
 
-- Uses much less CPU while its window is minimized (Show desktop, Win+D): the office is no longer worked on at full speed while no one can see it, and it is drawn again at once when the window comes back. Characters keep walking meanwhile and are where they should be. Name tags and context bars are redrawn only when they change.
+- Uses almost no CPU while no one can see the office: with the screen locked, the display off, the Remote Desktop session disconnected or the window minimized (Show desktop, Win+D). The office is drawn again at once when you come back. Characters keep walking meanwhile and are where they should be. Name tags and context bars are redrawn only when they change.
 
 ## 1.0.18 (2026-12-02)
 
