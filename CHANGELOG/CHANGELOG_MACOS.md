@@ -2,7 +2,7 @@
 
 What changed in each release of the macOS app. Each version is tagged `v<version>` in this repository, and `git log v<previous>..v<version> -- app/macos` lists its commits. The Windows app and the town-link plugin have their own changelogs and version numbers. Whether an app and a town-link work together depends only on the protocol version.
 
-## Unreleased
+## 1.0.32 (2026-12-15)
 
 - Fixed: after the app had run for some hours, a character could stretch into a long striped streak across the office, and colored patches could flash over a corner of the window for a moment. Each walk carried on a tiny error in the character's size, which grew walk after walk; characters now keep their size however long the app runs.
 
