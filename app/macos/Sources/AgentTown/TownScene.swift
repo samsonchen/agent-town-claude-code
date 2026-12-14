@@ -379,8 +379,11 @@ final class TownScene: ObservableObject {
         guard d > 0.01 else { return }
         face(a, toward: p - from)
         a.body.play("walk")
-        var t = a.root.transform
-        t.translation = [p.x, Layout.floorThickness, p.y]
+        // Made from clean values, not from the current transform: a move ends a little off in
+        // scale when it starts from a transform still turning, and a target copied from it carried
+        // that on to the next move. Over hours of walking a character stretched into a streak
+        // across the office, and now and then flashed over a corner of the window.
+        let t = Transform(scale: .one, rotation: a.root.orientation, translation: [p.x, Layout.floorThickness, p.y])
         let seconds = Double(d / speed)
         guard onScreen(a) else {
             // A hidden block is out of the scene, where animations do not run: arrive at once,
